@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>iPhone Seedbox</title>
+    <link rel="manifest" href="/manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Seedbox">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2585/2585210.png">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: rgba(30, 41, 59, 0.7);
+            --accent-color: #38bdf8;
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+            --success: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            padding-top: 60px;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 24px;
+            font-weight: 800;
+            margin: 0;
+            background: linear-gradient(to right, #38bdf8, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .input-group {
+            background: var(--panel-bg);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 24px;
+            border: 1px border white/10;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.3);
+        }
+
+        input {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: white;
+            padding: 15px;
+            border-radius: 16px;
+            font-size: 14px;
+            outline: none;
+            margin-bottom: 15px;
+        }
+
+        input:focus {
+            border-color: var(--accent-color);
+        }
+
+        button {
+            width: 100%;
+            background: var(--accent-color);
+            color: #0f172a;
+            border: none;
+            padding: 15px;
+            border-radius: 16px;
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-dim);
+            margin-bottom: 15px;
+            padding-left: 10px;
+        }
+
+        .torrent-list, .file-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: var(--panel-bg);
+            backdrop-filter: blur(10px);
+            padding: 16px;
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .card-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .card-meta {
+            font-size: 11px;
+            color: var(--text-dim);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 3px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--accent-color);
+            transition: width 0.5s;
+        }
+
+        .download-btn {
+            display: block;
+            text-align: center;
+            text-decoration: none;
+            background: rgba(255,255,255,0.05);
+            color: var(--accent-color);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            padding: 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-dim);
+            font-size: 13px;
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.1);
+            border-top-color: var(--accent-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            display: none;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>iPhone Seedbox</h1>
+        </header>
+
+        <div class="input-group">
+            <input type="text" id="magnetInput" placeholder="마그넷 링크를 입력하세요">
+            <button onclick="addTorrent()" id="addBtn">다운로드 시작</button>
+            <div id="loading" class="spinner"></div>
+        </div>
+
+        <div class="section-title">진행 중인 토렌트</div>
+        <div id="torrentList" class="torrent-list">
+            <div class="empty-state">진행 중인 항목이 없습니다.</div>
+        </div>
+
+        <div class="section-title">완료된 파일 (아이폰 저장 가능)</div>
+        <div id="fileList" class="file-list">
+            <div class="empty-state">다운로드된 파일이 없습니다.</div>
+        </div>
+    </div>
+
+    <script>
+        async function addTorrent() {
+            const magnetLink = document.getElementById('magnetInput').value;
+            if (!magnetLink) return alert('링크를 입력해주세요!');
+
+            const btn = document.getElementById('addBtn');
+            const loading = document.getElementById('loading');
+            
+            btn.style.display = 'none';
+            loading.style.display = 'block';
+
+            try {
+                const res = await fetch('/api/add', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ magnetLink })
+                });
+                const data = await res.json();
+                if (data.error) alert(data.error);
+                else {
+                    document.getElementById('magnetInput').value = '';
+                    fetchStatus();
+                }
+            } catch (e) {
+                alert('서버 연결 오류');
+            } finally {
+                btn.style.display = 'block';
+                loading.style.display = 'none';
+            }
+        }
+
+        async function fetchStatus() {
+            const res = await fetch('/api/status');
+            const data = await res.json();
+            const list = document.getElementById('torrentList');
+            
+            if (data.length === 0) {
+                list.innerHTML = '<div class="empty-state">진행 중인 항목이 없습니다.</div>';
+                return;
+            }
+
+            list.innerHTML = data.map(t => `
+                <div class="card">
+                    <div class="card-title">${t.name || '불러오는 중...'}</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${t.progress}%"></div>
+                    </div>
+                    <div class="card-meta">
+                        <span>${t.progress}% 완료</span>
+                        <span>${t.downloadSpeed}</span>
+                    </div>
+                </div>
+            `).join('');
+
+            // 완료된 항목이 있으면 파일 목록 갱신
+            if (data.some(t => t.status === 'done')) {
+                fetchFiles();
+            }
+        }
+
+        async function fetchFiles() {
+            const res = await fetch('/api/files');
+            const data = await res.json();
+            const list = document.getElementById('fileList');
+
+            if (data.length === 0) {
+                list.innerHTML = '<div class="empty-state">다운로드된 파일이 없습니다.</div>';
+                return;
+            }
+
+            list.innerHTML = data.map(f => `
+                <div class="card">
+                    <div class="card-title">${f.name}</div>
+                    <div class="card-meta">
+                        <span>${f.size}</span>
+                        <span>${new Date(f.mtime).toLocaleDateString()}</span>
+                    </div>
+                    <a href="/download/${encodeURIComponent(f.name)}" class="download-btn" download>아이폰에 저장</a>
+                </div>
+            `).join('');
+        }
+
+        // 3초마다 갱신
+        setInterval(fetchStatus, 3000);
+        setInterval(fetchFiles, 5000);
+        
+        fetchStatus();
+        fetchFiles();
+    </script>
+</body>
+</html>
